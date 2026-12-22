@@ -59,7 +59,7 @@ test('a member registers, books a rink for two and cancels it', async ({ page },
 
     // My bookings lists it; cancel it
     await openMenu(page);
-    await page.getByRole('link', { name: 'My bookings' }).first().click();
+    await page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'My bookings' }).click();
     await expect(page.getByText('Rink A-')).toBeVisible();
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Cancel' }).click();

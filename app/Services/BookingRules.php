@@ -47,11 +47,39 @@ class BookingRules
     }
 
     /**
-     * Players already booked on the rink during the time (active, public bookings only).
+     * Why the Secretary can't put a booking on this rink and time in the admin panel, or null if they can. They
+     * may book in the past, far ahead, several slots at once and more than one rink a day for a member, but never
+     * where the game can't be played: taken by someone else, an event, a closed green or day, a hidden rink or
+     * outside the slots. $except is the booking being edited, which doesn't stand in its own way.
      */
-    public function playersBooked(Rink $rink, CarbonInterface $start, CarbonInterface $end): int
+    public function adminRefusal(Rink $rink, CarbonInterface $start, CarbonInterface $end, int $players, ?Booking $except = null): ?BookingRefusal
+    {
+        $start = CarbonImmutable::instance($start);
+        $end = CarbonImmutable::instance($end);
+
+        if ($rink->status === 'disabled') {
+            return BookingRefusal::RinkUnavailable;
+        }
+
+        $booked = $this->playersBooked($rink, $start, $end, $except);
+
+        return $this->offTheSlots($rink, $start, $end) ?? match (true) {
+            $this->isDayHidden($start) => BookingRefusal::DayHidden,
+            $this->greens->isRinkClosed($rink, $start) => BookingRefusal::GreenClosed,
+            $booked >= $rink->capacity, $booked > 0 && ! $rink->capacity_heterogenic => BookingRefusal::Occupied,
+            $this->hasEvent($rink, $start, $end) => BookingRefusal::Event,
+            $rink->capacity - $booked < $players => BookingRefusal::TooManyPlayers,
+            default => null,
+        };
+    }
+
+    /**
+     * Players already booked on the rink during the time (active, public bookings only), $except left out.
+     */
+    public function playersBooked(Rink $rink, CarbonInterface $start, CarbonInterface $end, ?Booking $except = null): int
     {
         return (int) Booking::query()
+            ->when($except !== null, fn (Builder $query) => $query->whereKeyNot($except?->bid))
             ->where('sid', $rink->sid)
             ->where('status', '!=', 'cancelled')
             ->where('visibility', 'public')
@@ -87,7 +115,10 @@ class BookingRules
             return false;
         }
 
-        $first = $booking->reservations()->orderBy('date')->orderBy('time_start')->first();
+        // Uses reservations that are already loaded, so My bookings doesn't query once per booking.
+        $first = $booking->loadMissing('reservations')->reservations
+            ->sortBy(fn (Reservation $reservation) => $reservation->date->format('Y-m-d').' '.$reservation->time_start)
+            ->first();
 
         if ($first === null) {
             return true;
@@ -129,27 +160,13 @@ class BookingRules
             return BookingRefusal::RinkUnavailable;
         }
 
-        if ($start->greaterThanOrEqualTo($end) || ! $start->isSameDay($end)) {
-            return BookingRefusal::InvalidTime;
+        $offTheSlots = $this->offTheSlots($rink, $start, $end);
+
+        if ($offTheSlots !== null) {
+            return $offTheSlots;
         }
 
-        $day = $start->startOfDay();
-        $opens = $day->addSeconds(self::seconds($rink->time_start));
-        $closes = $day->addSeconds(self::seconds($rink->time_end));
-
-        if ($start->lessThan($opens) || $end->greaterThan($closes)) {
-            return BookingRefusal::OutsidePlayingHours;
-        }
-
-        // Whole slots only (the original app left this to the calendar page).
-        $block = max(60, $rink->time_block);
         $length = (int) $start->diffInSeconds($end);
-
-        if ((int) $opens->diffInSeconds($start) % $block !== 0 || $length % $block !== 0
-            || $length < $rink->time_block_bookable) {
-            return BookingRefusal::InvalidTime;
-        }
-
         $now = CarbonImmutable::now();
         $minRange = (int) $rink->min_range_book;
         $earliest = $minRange === 0 ? $now->subSeconds(intdiv($rink->time_block_bookable, 2)) : $now->addSeconds($minRange);
@@ -184,6 +201,33 @@ class BookingRules
         return null;
     }
 
+    /** The time must be one or more whole slots within the rink's playing hours. */
+    private function offTheSlots(Rink $rink, CarbonImmutable $start, CarbonImmutable $end): ?BookingRefusal
+    {
+        if ($start->greaterThanOrEqualTo($end) || ! $start->isSameDay($end)) {
+            return BookingRefusal::InvalidTime;
+        }
+
+        $day = $start->startOfDay();
+        $opens = $day->addSeconds(self::seconds($rink->time_start));
+        $closes = $day->addSeconds(self::seconds($rink->time_end));
+
+        if ($start->lessThan($opens) || $end->greaterThan($closes)) {
+            return BookingRefusal::OutsidePlayingHours;
+        }
+
+        // Whole slots only (the original app left this to the calendar page).
+        $block = max(60, $rink->time_block);
+        $length = (int) $start->diffInSeconds($end);
+
+        if ((int) $opens->diffInSeconds($start) % $block !== 0 || $length % $block !== 0
+            || $length < $rink->time_block_bookable) {
+            return BookingRefusal::InvalidTime;
+        }
+
+        return null;
+    }
+
     /**
      * Checks on what else is booked (SquareValidator::isBookable). The order decides which reason is shown
      * when several apply, matching the message the original app shows.
@@ -204,7 +248,7 @@ class BookingRules
             return BookingRefusal::Occupied;
         }
 
-        if ($user !== null && ! $staff && $this->hasBookingOn($user, $start)) {
+        if ($user !== null && ! $staff && $this->bookingOn($user, $start) !== null) {
             return BookingRefusal::OneRinkPerDay;
         }
 
@@ -254,14 +298,15 @@ class BookingRules
         return $active >= $limit;
     }
 
-    /** Whether the user has a booking that isn't cancelled on that day, on any rink. */
-    private function hasBookingOn(User $user, CarbonInterface $day): bool
+    /** The user's booking that isn't cancelled on that day, on any rink; members get one a day. */
+    public function bookingOn(User $user, CarbonInterface $day): ?Booking
     {
         return Booking::query()
             ->where('uid', $user->uid)
             ->where('status', '!=', 'cancelled')
             ->whereHas('reservations', fn (Builder $query) => $query->where('date', $day->toDateString()))
-            ->exists();
+            ->with(['rink', 'reservations'])
+            ->first();
     }
 
     private function hasEvent(Rink $rink, CarbonInterface $start, CarbonInterface $end): bool

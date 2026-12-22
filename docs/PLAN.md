@@ -223,6 +223,8 @@ covers the rules that span rinks (one rink per day, active booking limit) and ca
 - [x] WhatsApp share after booking and from the booking pop-up
 - [x] Cancel own booking before the cut-off
 - [x] My bookings; My account (change email or password, delete account, download my data)
+- [x] The calendar offers only slots the member can book: it says when a day opens and when they already have a
+  rink that day, and a visitor who logs in returns to the slot they picked
 - [x] Info, Help, Business Terms and Privacy Policy pages (edited in Settings, with example text)
 - [x] One look with the admin panel: same topbar, sidebar menu (a slide-in drawer on phones), Inter font,
   emerald and slate colours, light and dark mode
@@ -244,7 +246,11 @@ covers the rules that span rinks (one rink per day, active booking limit) and ca
   everyone, members who haven't paid, one membership type or ticked members, plus one for a group chat
 - [x] Dashboard: today's and the coming week's birthdays, with the wishes ready to send in one tap (menu badge
   until everyone is wished)
-- [x] Bookings: list, create for a member, edit, cancel, delete
+- [x] Bookings: upcoming, past and cancelled lists by date, create for a member, edit, cancel, delete. A booking
+  can't go on a rink that is taken, closed or blocked by an event; cancelling a game to come offers a WhatsApp
+  message to the member
+- [x] Rinks: change the playing times of several rinks at once
+- [x] The only admin can't be deleted or demoted
 - [x] Events: for a rink, a green or all rinks; list, edit, delete
 - [x] Settings: names and text, the four document pages, rinks, behaviour
 - [x] Utilisation: heatmap of hours booked per rink over the last week, month, quarter or year, one per
@@ -410,6 +416,9 @@ Laravel is set up for this from Phase 1, so moving hosts later needs no code cha
    events. Dark mode follows the panel's light/dark/system choice. Still plain CSS with no build step
    (`public/css/app.css`, plus `public/css/panel.css` for the panel's phone topbar); the panel says "Log in"
    and "Log out" like the member pages (`lang/vendor/filament-panels`).
+   The pictures are the game's own: headings on mown turf with bowls and a jack (`public/img/turf.svg`,
+   `bowls.svg`), a little green per green on the overview (`x-mini-green`: a lane per rink in the direction of
+   play, a bowl on every booked slot) and the rink's place on its green when booking (`x-rink-plan`).
 7. ~~**Membership fees and WhatsApp?**~~ **Decided: recorded by hand, sent by tap.** Membership fees are recorded
    by the Secretary (`bb_member_payments`), not paid online, so the online-payments non-goal stands. Every
    WhatsApp message, birthday wishes included, opens in the Secretary's own WhatsApp (`wa.me` links) to send

@@ -30,7 +30,7 @@ it('shows the account page', function () {
 it('changes the cellphone number with the right current password only', function () {
     $this->actingAs($this->member)
         ->put('/account/phone', ['phone' => '073 555 1234', 'current_password' => 'wrong'])
-        ->assertSessionHasErrors('current_password');
+        ->assertSessionHasErrors('current_password', null, 'phone');
 
     $this->actingAs($this->member)
         ->put('/account/phone', ['phone' => '073 555 1234', 'current_password' => 'old-password'])
@@ -44,11 +44,11 @@ it('refuses a number another account uses, and numbers that are not cellphones',
 
     $this->actingAs($this->member)
         ->put('/account/phone', ['phone' => '0735551234', 'current_password' => 'old-password'])
-        ->assertSessionHasErrors('phone');
+        ->assertSessionHasErrors('phone', null, 'phone');
 
     $this->actingAs($this->member)
         ->put('/account/phone', ['phone' => '011 612 7200', 'current_password' => 'old-password'])
-        ->assertSessionHasErrors('phone');
+        ->assertSessionHasErrors('phone', null, 'phone');
 });
 
 it('changes the password after checking the current one', function () {
@@ -96,7 +96,7 @@ it('deletes the account with its bookings', function () {
 
     $this->actingAs($this->member)
         ->delete('/account', ['current_password' => 'wrong'])
-        ->assertSessionHasErrors('current_password');
+        ->assertSessionHasErrors('current_password', null, 'delete');
 
     $this->actingAs($this->member)
         ->delete('/account', ['current_password' => 'old-password'])

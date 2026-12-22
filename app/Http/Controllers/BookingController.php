@@ -18,6 +18,8 @@ use Illuminate\View\View;
 
 class BookingController extends Controller
 {
+    private const PAST_PER_PAGE = 10;
+
     /**
      * The booking form for one slot: players, partner's name, rules acceptance.
      */
@@ -106,21 +108,21 @@ class BookingController extends Controller
     }
 
     /**
-     * The member's own bookings, upcoming first.
+     * The member's own bookings: the ones to come, soonest first, then the past ones a page at a time.
      */
     public function index(Request $request, BookingRules $rules): View
     {
-        $bookings = Booking::query()
+        $mine = fn () => Booking::query()
             ->where('uid', $request->user()->uid)
-            ->with(['rink', 'reservations', 'metaEntries'])
-            ->get()
-            ->sortByDesc(fn (Booking $booking) => $booking->reservations->first()?->date->format('Y-m-d')
-                .' '.$booking->reservations->first()?->time_start)
-            ->values();
+            ->with(['rink', 'reservations', 'metaEntries']);
+
+        $upcoming = $mine()->upcoming()->orderByStart()->get();
 
         return view('bookings.index', [
-            'bookings' => $bookings,
-            'cancellable' => $bookings->mapWithKeys(fn (Booking $booking) => [
+            'upcoming' => $upcoming,
+            'next' => $upcoming->firstWhere('status', '!=', 'cancelled'),
+            'past' => $mine()->upcoming(false)->orderByStart('desc')->simplePaginate(self::PAST_PER_PAGE),
+            'cancellable' => $upcoming->mapWithKeys(fn (Booking $booking) => [
                 $booking->bid => $rules->canCancel($booking, $request->user()),
             ]),
         ]);

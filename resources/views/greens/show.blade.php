@@ -1,10 +1,11 @@
 @extends('layouts.app', ['title' => 'Green '.$green])
 
 @section('content')
-    <div class="page-header">
-        <h1>Green {{ $green }} &middot; {{ $day->format('l j F Y') }}</h1>
+    <div class="page-header scene">
+        <h1>Green {{ $green }}</h1>
+        <p>{{ $day->format('l j F Y') }}</p>
         @if ($direction)
-            <p class="direction-note"><x-direction-arrow :direction="$direction" /> Direction of play: <strong>{{ $direction }}</strong></p>
+            <p class="direction-note"><x-direction-arrow :direction="$direction" /> <span class="direction-label">Direction of play:</span> <strong>{{ $direction }}</strong></p>
         @endif
     </div>
 
@@ -59,6 +60,10 @@
         <div class="flash warning">This day is not open for booking.</div>
     @elseif ($closed)
         <div class="flash warning">{{ svg('heroicon-o-lock-closed', 'icon') }}<div>Green {{ $green }} is closed on this day.</div></div>
+    @elseif ($opens)
+        <div class="flash">{{ svg('heroicon-o-clock', 'icon') }}<div>Booking for this day opens on {{ $opens->format('D j M') }} at {{ $opens->format('H:i') }}.</div></div>
+    @elseif ($ownBooking && ($ownSlot = $ownBooking->reservations->first()))
+        <div class="flash">{{ svg('heroicon-o-information-circle', 'icon') }}<div>You have rink {{ $ownBooking->rink?->name }} at {{ substr($ownSlot->time_start, 0, 5) }} on this day, and members can book one rink a day. <a href="{{ route('bookings.index') }}">My bookings</a></div></div>
     @endif
 
     @if ($affected)
@@ -72,8 +77,8 @@
     <div class="card">
         <p class="calendar-key" aria-hidden="true">
             <span><i class="key key-free"></i>Free</span>
-            <span><i class="key key-booked"></i>Booked</span>
-            @auth<span><i class="key key-own"></i>Yours</span>@endauth
+            <span><i class="key key-booked"><i class="bowl"></i></i>Booked</span>
+            @auth<span><i class="key key-own"><i class="bowl"></i></i>Yours</span>@endauth
             <span><i class="key key-event"></i>Event</span>
         </p>
 
@@ -83,7 +88,7 @@
                     <tr>
                         <th class="hour">Time</th>
                         @foreach ($rinks as $rink)
-                            <th>{{ $rink->name }}</th>
+                            <th><span class="plate">{{ $rink->name }}</span></th>
                         @endforeach
                     </tr>
                 </thead>
@@ -95,13 +100,15 @@
                             @foreach ($row['cells'] as $cell)
                                 <td>
                                     @if ($cell['state'] === 'free')
-                                        @auth
-                                            <a class="slot-free" href="{{ $cell['url'] }}"><span class="slot-text">Book</span></a>
+                                        {{-- Visitors log in on the way and land on the slot they picked --}}
+                                        @if ($cell['url'])
+                                            <a class="slot-free" href="{{ $cell['url'] }}"><span class="slot-text">{{ auth()->check() ? 'Book' : 'Free' }}</span></a>
                                         @else
-                                            <a class="slot-free" href="{{ route('login') }}"><span class="slot-text">Free</span></a>
-                                        @endauth
+                                            <span class="slot-busy slot-open"><span class="slot-text">Free</span></span>
+                                        @endif
                                     @elseif ($cell['state'] === 'own' || $cell['state'] === 'booked')
                                         <span class="slot-busy {{ $cell['state'] === 'own' ? 'slot-own' : '' }}">
+                                            <span class="bowls" aria-hidden="true">@for ($i = 0; $i < max(1, count($cell['names'])); $i++)<i class="bowl"></i>@endfor</span>
                                             @forelse ($cell['names'] as $name)
                                                 <span class="player slot-text">{{ $name }}</span>
                                             @empty
@@ -109,9 +116,11 @@
                                             @endforelse
                                         </span>
                                     @elseif ($cell['state'] === 'event')
-                                        <span class="slot-busy slot-event"><span class="slot-text">{{ $cell['label'] }}</span></span>
+                                        <span class="slot-busy slot-event">{{ svg('heroicon-s-flag', 'icon') }}<span class="slot-text">{{ $cell['label'] }}</span></span>
                                     @elseif ($cell['state'] === 'closed')
-                                        <span class="slot-busy slot-closed"><span class="slot-text">Closed</span></span>
+                                        <span class="slot-busy slot-closed">{{ svg('heroicon-s-lock-closed', 'icon') }}<span class="slot-text">Closed</span></span>
+                                    @elseif ($cell['state'] === 'unavailable')
+                                        <span class="slot-busy slot-unavailable"><span class="slot-text">Not open</span></span>
                                     @else
                                         <span class="slot-busy slot-past"><span class="slot-text">&mdash;</span></span>
                                     @endif

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasMeta;
 use App\Models\Meta\ReservationMeta;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -39,6 +40,22 @@ class Reservation extends Model
         return [
             'date' => 'date',
         ];
+    }
+
+    /**
+     * Reservations that haven't ended yet.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeNotEnded(Builder $query): void
+    {
+        $now = Carbon::now();
+
+        $query->where(fn (Builder $query) => $query
+            ->where('date', '>', $now->toDateString())
+            ->orWhere(fn (Builder $today) => $today
+                ->where('date', $now->toDateString())
+                ->where('time_end', '>', $now->format('H:i:s'))));
     }
 
     /** @return BelongsTo<Booking, $this> */

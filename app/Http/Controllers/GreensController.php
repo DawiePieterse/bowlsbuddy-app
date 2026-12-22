@@ -47,7 +47,7 @@ class GreensController extends Controller
      * One green's calendar for one day: its rinks by hourly slots. Player names show for
      * logged-in members only; the member's own bookings show green.
      */
-    public function show(Request $request, DisplacedBookings $displaced, string $green, ?string $date = null): View
+    public function show(Request $request, DisplacedBookings $displaced, GreensOverview $overview, string $green, ?string $date = null): View
     {
         $rinks = $this->greens->greens()[$green] ?? abort(404);
 
@@ -59,7 +59,18 @@ class GreensController extends Controller
 
         $dayIndex = collect($days)->search(fn (CarbonImmutable $other) => $other->isSameDay($day));
         $closed = $this->greens->isClosed($green, $day);
-        $secretary = (bool) $request->user()?->hasPrivilege('admin.event');
+        $user = $request->user();
+        $secretary = (bool) $user?->hasPrivilege('admin.event');
+        $staff = (bool) $user?->hasPrivilege('calendar.create-single-bookings');
+        $hidden = $this->rules->isDayHidden($day);
+
+        // A visitor who logs in from here comes back to this day.
+        if ($user === null) {
+            redirect()->setIntendedUrl($request->url());
+        }
+
+        // Members get one rink a day, so say so here rather than after they picked a second one.
+        $ownBooking = $user !== null && ! $staff ? $this->rules->bookingOn($user, $day) : null;
 
         return view('greens.show', [
             'green' => $green,
@@ -68,8 +79,10 @@ class GreensController extends Controller
             'rinks' => $rinks,
             'closed' => $closed,
             'direction' => $this->greens->directionLabel($green, $day),
-            'hidden' => $this->rules->isDayHidden($day),
-            'grid' => $this->grid($request, $rinks, $day, $closed),
+            'hidden' => $hidden,
+            'opens' => $staff ? null : $overview->opens($rinks, $day, CarbonImmutable::now()),
+            'ownBooking' => $ownBooking,
+            'grid' => $this->grid($request, $rinks, $day, $closed, $hidden, $staff, $ownBooking === null),
             'previousDay' => $dayIndex !== false && $dayIndex > 0 ? $days[$dayIndex - 1] : null,
             'nextDay' => $dayIndex !== false && $dayIndex < count($days) - 1 ? $days[$dayIndex + 1] : null,
             // For the Secretary: how many bookings closing the green would cancel, and the members whose
@@ -187,13 +200,13 @@ class GreensController extends Controller
     }
 
     /**
-     * One row per slot, one cell per rink: free (with booking link), booked (players), own,
-     * event, past or closed.
+     * One row per slot, one cell per rink: free (with a booking link if this visitor can book it), booked
+     * (players), own, event, past, closed or unavailable (not open for booking).
      *
      * @param  Collection<int, Rink>  $rinks
      * @return list<array{time: string, cells: list<array<string, mixed>>}>
      */
-    private function grid(Request $request, Collection $rinks, CarbonImmutable $day, bool $closed): array
+    private function grid(Request $request, Collection $rinks, CarbonImmutable $day, bool $closed, bool $hidden, bool $staff, bool $canBook): array
     {
         $user = $request->user();
 
@@ -227,7 +240,7 @@ class GreensController extends Controller
             $cells = [];
 
             foreach ($rinks as $rink) {
-                $cells[] = $this->cell($user, $rink, $start, $end, $reservations, $events, $closed);
+                $cells[] = $this->cell($user, $rink, $start, $end, $reservations, $events, $closed, $hidden, $staff, $canBook);
             }
 
             $grid[] = ['time' => $start->format('H:i').'-'.$end->format('H:i'), 'cells' => $cells];
@@ -241,7 +254,7 @@ class GreensController extends Controller
      * @param  Collection<int, Event>  $events
      * @return array<string, mixed>
      */
-    private function cell(?User $user, Rink $rink, CarbonImmutable $start, CarbonImmutable $end, Collection $reservations, Collection $events, bool $closed): array
+    private function cell(?User $user, Rink $rink, CarbonImmutable $start, CarbonImmutable $end, Collection $reservations, Collection $events, bool $closed, bool $hidden, bool $staff, bool $canBook): array
     {
         $event = $events->first(fn (Event $event) => $event->covers($rink)
             && $event->datetime_start < $end && $event->datetime_end > $start);
@@ -280,9 +293,15 @@ class GreensController extends Controller
             return ['state' => 'past'];
         }
 
+        // The same limits as the booking rules, so nobody is offered a slot that is then refused.
+        if ($hidden || (! $staff && ($rink->status === 'readonly'
+            || ($rink->range_book && $start->greaterThan(now()->addSeconds($rink->range_book)))))) {
+            return ['state' => 'unavailable'];
+        }
+
         return [
             'state' => 'free',
-            'url' => route('bookings.create', ['rink' => $rink->sid, 'start' => $start->format('Y-m-d H:i')]),
+            'url' => ! $canBook ? null : route('bookings.create', ['rink' => $rink->sid, 'start' => $start->format('Y-m-d H:i')]),
         ];
     }
 }

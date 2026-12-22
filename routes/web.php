@@ -54,3 +54,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/account/data', [AccountController::class, 'download'])->name('account.data');
     Route::delete('/account', [AccountController::class, 'destroy'])->name('account.destroy');
 });
+
+// Unknown addresses go through the web middleware, so the "Page not found" page still knows who is logged in.
+Route::fallback(fn () => abort(404));
