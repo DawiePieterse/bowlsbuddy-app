@@ -137,22 +137,22 @@ class RinkResource extends Resource
             ])
             ->defaultSort('priority')
             ->recordActions([
-                    EditAction::make(),
+                EditAction::make(),
             ])
             // All rinks of a club fit on one page, so "select all" really is all of them.
             ->defaultPaginationPageOption(50)
             ->toolbarActions([
-                    BulkAction::make('times')
-                        ->label('Change playing times')
-                        ->icon(Heroicon::OutlinedClock)
-                        ->modalDescription('Applies to all the ticked rinks. Bookings already made stay as they are.')
-                        ->fillForm(fn (Collection $records): array => self::toForm($records->firstOrFail()->attributesToArray()))
-                        ->schema(self::timeFields())
-                        ->action(function (Collection $records, array $data): void {
-                            DB::transaction(fn () => $records->each(fn (Model $rink) => $rink->update(self::toColumns($data))));
-                        })
-                        ->successNotificationTitle('Playing times changed')
-                        ->deselectRecordsAfterCompletion(),
+                BulkAction::make('times')
+                    ->label('Change playing times')
+                    ->icon(Heroicon::OutlinedClock)
+                    ->modalDescription('Applies to all the ticked rinks. Bookings already made stay as they are.')
+                    ->fillForm(fn (Collection $records): array => self::toForm($records->firstOrFail()->attributesToArray()))
+                    ->schema(self::timeFields())
+                    ->action(function (Collection $records, array $data): void {
+                        DB::transaction(fn () => $records->each(fn (Model $rink) => $rink->update(self::toColumns($data))));
+                    })
+                    ->successNotificationTitle('Playing times changed')
+                    ->deselectRecordsAfterCompletion(),
             ]);
     }
 
