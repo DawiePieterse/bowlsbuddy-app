@@ -2,7 +2,8 @@
 
 @section('content')
     <div class="card">
-        <span class="success-mark">{{ svg('heroicon-o-check', 'icon') }}</span>
+        {{-- The bowl draws in to the jack once, as the booking lands. --}}
+        <div class="draw-shot" aria-hidden="true"><i class="jack"></i><i class="roller"><i class="bowl"></i></i></div>
         <h1>Rink {{ $booking->rink->name }} is yours</h1>
 
         <ul class="summary" style="margin-top: 1.25rem;">

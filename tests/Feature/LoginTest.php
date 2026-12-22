@@ -55,7 +55,8 @@ it('limits login attempts', function () {
         $this->post('/login', ['login' => '0821234567', 'password' => 'wrong']);
     }
 
-    $this->post('/login', ['login' => '0821234567', 'password' => 'secret123'])->assertStatus(429);
+    $this->post('/login', ['login' => '0821234567', 'password' => 'secret123'])->assertRedirect('/login')->assertSessionHasErrors('login');
+    expect(session('errors')->first('login'))->toContain('Too many tries');
     $this->assertGuest();
 });
 

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasMeta;
 use App\Models\Meta\BookingMeta;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -61,6 +62,28 @@ class Booking extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(Reservation::class, 'bid', 'bid');
+    }
+
+    /**
+     * Bookings still to be played or being played now; with $upcoming false the others.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeUpcoming(Builder $query, bool $upcoming = true): void
+    {
+        $query->whereHas('reservations', fn (Builder $slots) => $slots->notEnded(), $upcoming ? '>=' : '<', 1);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeOrderByStart(Builder $query, string $direction = 'asc'): void
+    {
+        // MIN, not "order by date limit 1": that makes MariaDB walk the date index for every booking (23 s a page).
+        $query->orderBy(
+            Reservation::query()
+                ->selectRaw("MIN(CONCAT(date, ' ', time_start))")
+                ->whereColumn('bs_reservations.bid', 'bs_bookings.bid'),
+            $direction,
+        )->orderBy('bs_bookings.bid', $direction);
     }
 
     /**

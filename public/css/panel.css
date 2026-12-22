@@ -26,3 +26,7 @@
 .dark .bb-list li { border-top-color: rgb(255 255 255 / 0.08); }
 .bb-who { min-width: 0; flex: 1 1 12rem; }
 .bb-who strong { font-weight: 600; }
+
+/* The panel's log-in page stands on the same turf as the member pages. */
+.fi-simple-layout { background: #186b3c url("../img/turf.svg") center / cover no-repeat; }
+.dark .fi-simple-layout { background-color: #0d3a21; background-image: linear-gradient(rgb(2 6 23 / 0.45), rgb(2 6 23 / 0.45)), url("../img/turf.svg"); }

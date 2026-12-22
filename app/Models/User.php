@@ -116,6 +116,13 @@ class User extends Authenticatable implements FilamentUser, HasName
         return in_array($this->status, self::LOGIN_STATUSES, true);
     }
 
+    /** Whether nobody else could manage the club if this account went, so it can't be deleted or demoted. */
+    public function isOnlyAdmin(): bool
+    {
+        return $this->status === 'admin'
+            && self::query()->where('status', 'admin')->whereKeyNot($this->uid)->doesntExist();
+    }
+
     public function hasPrivilege(string $privilege): bool
     {
         return match ($this->status) {

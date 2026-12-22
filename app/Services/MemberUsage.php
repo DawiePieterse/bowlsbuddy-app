@@ -23,15 +23,20 @@ class MemberUsage
      */
     public function applyTo(Builder $query, CarbonInterface $from, CarbonInterface $until): Builder
     {
-        $reservations = fn (): QueryBuilder => $this->reservations($from, $until)
-            ->whereColumn('b.uid', 'bs_users.uid');
+        // Added up once per member and joined, not looked up member by member: that took longer with every booking.
+        $usage = $this->reservations($from, $until)
+            ->groupBy('b.uid')
+            ->select('b.uid as usage_uid')
+            ->selectRaw('SUM(TIME_TO_SEC(TIMEDIFF(r.time_end, r.time_start))) / 3600 AS usage_hours')
+            ->selectRaw('COUNT(DISTINCT b.bid) AS usage_bookings');
+
+        if ($query->getQuery()->columns === null) {
+            $query->select('bs_users.*');
+        }
 
         return $query
-            ->whereExists($reservations())
-            ->addSelect([
-                'usage_hours' => $reservations()->selectRaw('SUM(TIME_TO_SEC(TIMEDIFF(r.time_end, r.time_start))) / 3600'),
-                'usage_bookings' => $reservations()->selectRaw('COUNT(DISTINCT b.bid)'),
-            ]);
+            ->joinSub($usage, 'member_usage', 'member_usage.usage_uid', '=', 'bs_users.uid')
+            ->addSelect('member_usage.usage_hours', 'member_usage.usage_bookings');
     }
 
     /** @return array{hours: float, bookings: int, members: int} everyone's use together */

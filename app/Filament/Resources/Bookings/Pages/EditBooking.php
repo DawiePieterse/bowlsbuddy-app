@@ -4,17 +4,31 @@ namespace App\Filament\Resources\Bookings\Pages;
 
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\Booking;
-use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditBooking extends EditRecord
 {
     protected static string $resource = BookingResource::class;
 
+    protected ?bool $hasDatabaseTransactions = true;
+
+    protected function beforeValidate(): void
+    {
+        BookingResource::lockRink($this->form->getRawState());
+    }
+
+    protected function beforeSave(): void
+    {
+        /** @var Booking $booking */
+        $booking = $this->getRecord();
+
+        BookingResource::check($this->form->getRawState(), $booking);
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            BookingResource::deleteAction(),
         ];
     }
 
@@ -47,5 +61,9 @@ class EditBooking extends EditRecord
         $booking = $this->getRecord();
 
         BookingResource::saveReservationAndMeta($booking, $this->form->getRawState());
+
+        if ($booking->wasChanged('status') && $booking->status === 'cancelled') {
+            BookingResource::offerToTellMember($booking->load(['user.metaEntries', 'rink', 'reservations']));
+        }
     }
 }

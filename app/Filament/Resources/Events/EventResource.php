@@ -23,6 +23,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Blocked time (PLAN.md section 7): an event blocks one rink, one green or all rinks. The name
@@ -90,7 +91,9 @@ class EventResource extends Resource
                     return $green ? 'Green '.$green : 'All rinks';
                 })->badge()->color('info'),
             ])
-            ->defaultSort('datetime_start', 'desc')
+            // Events to come soonest first, past ones latest first.
+            ->defaultSort(fn (Builder $query, $livewire): Builder => $query
+                ->orderBy('datetime_start', $livewire instanceof ListEvents && $livewire->activeTab === 'past' ? 'desc' : 'asc'))
             ->recordActions([
                 EditAction::make(),
                 DeleteAction::make(),

@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Greens'])
 
 @section('content')
-    <div class="page-header">
+    <div class="page-header scene">
         <h1>Greens</h1>
         <p>The next 14 playing days. Tap a green to see its rinks and book a slot.</p>
 
@@ -17,6 +17,15 @@
     </div>
 
     <div class="card">
+        @if ($days)
+            <p class="calendar-key" aria-hidden="true">
+                <span><i class="key key-turf"></i>Free</span>
+                <span><i class="key key-turf"><i class="bowl"></i></i>Booked</span>
+                <span><i class="key key-past"></i>Past or not open yet</span>
+                <span><i class="key key-turf-event"></i>Event</span>
+            </p>
+        @endif
+
         @foreach ($days as $day)
             <div class="overview-day">
                 <div class="date">
@@ -31,8 +40,12 @@
                     @foreach ($day['slots'] as $green => $total)
                         <div class="green-cell">
                             @if ($day['closed'][$green])
-                                <span class="green-pill closed"><span class="name">Green {{ $green }}</span> <span class="slots">closed</span></span>
+                                <span class="green-pill closed">
+                                    <x-mini-green :rinks="$day['rinks'][$green]" closed />
+                                    <span class="body"><span class="name">Green {{ $green }}</span> <span class="slots">closed</span></span>
+                                </span>
                             @else
+                                @php($direction = app(\App\Services\GreenService::class)->directionLabel($green, $day['date']))
                                 <a @class([
                                        'green-pill',
                                        'event' => $day['events'][$green],
@@ -40,19 +53,21 @@
                                        'opens' => $day['opens'][$green],
                                    ])
                                    href="{{ route('greens.show', [$green, $day['date']->format('Y-m-d')]) }}">
+                                    <x-mini-green :rinks="$day['rinks'][$green]" :direction="$direction" />
+                                    <span class="body">
                                     <span class="name">Green {{ $green }}</span>
                                     @if ($day['opens'][$green])
                                         <span class="slots">booking opens {{ $day['opens'][$green]->format('D j M, H:i') }}</span>
                                     @else
                                         <span class="slots">{{ $day['free'][$green] }} of {{ $total }} free</span>
-                                        <span class="meter" aria-hidden="true"><span style="width: {{ $total > 0 ? round($day['free'][$green] / $total * 100) : 0 }}%;"></span></span>
                                     @endif
-                                    @if ($direction = app(\App\Services\GreenService::class)->directionLabel($green, $day['date']))
+                                    @if ($direction)
                                         <span class="direction"><x-direction-arrow :direction="$direction" /> {{ $direction }}</span>
                                     @endif
                                     @if ($day['events'][$green])
                                         <span class="events">{{ implode(', ', $day['events'][$green]) }}</span>
                                     @endif
+                                    </span>
                                 </a>
                             @endif
                         </div>

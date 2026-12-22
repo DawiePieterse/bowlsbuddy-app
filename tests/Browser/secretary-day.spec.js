@@ -7,6 +7,18 @@ function isoDate(daysAhead) {
     return date.toISOString().slice(0, 10);
 }
 
+// The panel's own date picker can't be typed in: open it, set month, year and hour, and tap the day.
+async function pickDateTime(page, index, day, hour) {
+    const picker = page.locator('.fi-fo-date-time-picker').nth(index);
+    const [year, month, date] = day.split('-').map(Number);
+    await picker.locator('.fi-fo-date-time-picker-trigger').click();
+    await picker.locator('.fi-fo-date-time-picker-year-input').fill(String(year));
+    await picker.locator('.fi-fo-date-time-picker-month-select').selectOption(String(month - 1));
+    await picker.getByRole('option', { name: String(date), exact: true }).click();
+    await picker.locator('.fi-fo-date-time-picker-time-inputs input').first().fill(String(hour));
+    await page.keyboard.press('Escape');
+}
+
 async function logInAsSecretary(page) {
     await page.goto('/login');
     await page.getByLabel('Cellphone number or email').fill('secretary@example.com');
@@ -58,8 +70,8 @@ test('the Secretary adds an event and resets a password in the admin panel', asy
     const eventName = `Green B maintenance ${testInfo.project.name}`;
     await page.goto('/admin/events/create');
     await page.getByRole('textbox', { name: 'Name*' }).fill(eventName);
-    await page.getByRole('textbox', { name: 'From*' }).fill(`${day}T12:00`);
-    await page.getByRole('textbox', { name: 'To*' }).fill(`${day}T17:00`);
+    await pickDateTime(page, 0, day, 12);
+    await pickDateTime(page, 1, day, 17);
     await page.getByLabel('One green').check();
     await page.getByLabel('Green', { exact: true }).selectOption('B');
     await page.getByRole('button', { name: 'Create', exact: true }).click();

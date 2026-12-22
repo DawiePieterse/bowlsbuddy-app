@@ -1,7 +1,7 @@
 @extends('layouts.app', ['title' => 'Log in', 'narrow' => true])
 
 @section('content')
-    <div class="page-header">
+    <div class="page-header scene">
         <h1>Log in</h1>
         <p>Book a rink and see who is playing.</p>
     </div>

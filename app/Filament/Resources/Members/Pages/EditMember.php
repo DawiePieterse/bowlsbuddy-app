@@ -8,6 +8,7 @@ use App\Services\Membership;
 use App\Support\Phone;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Validation\ValidationException;
 
 class EditMember extends EditRecord
 {
@@ -16,7 +17,7 @@ class EditMember extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make(),
+            DeleteAction::make()->hidden(fn (User $record): bool => $record->isOnlyAdmin()),
         ];
     }
 
@@ -45,7 +46,16 @@ class EditMember extends EditRecord
     /** @param  array<string, mixed>  $data */
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        return MemberResource::mapFormData($data, (int) $this->getRecord()->getKey());
+        /** @var User $user */
+        $user = $this->getRecord();
+
+        if ($data['status'] !== 'admin' && $user->isOnlyAdmin()) {
+            throw ValidationException::withMessages([
+                'data.status' => 'This is the only admin. Make another member an admin first.',
+            ]);
+        }
+
+        return MemberResource::mapFormData($data, (int) $user->getKey());
     }
 
     protected function afterSave(): void

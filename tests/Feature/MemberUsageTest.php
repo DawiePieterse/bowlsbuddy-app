@@ -33,7 +33,7 @@ it('counts hours and bookings per member in the period, cancelled bookings left 
     $usage = app(MemberUsage::class);
     [$from, $until] = RinkUtilisation::range('week');
 
-    $rows = $usage->applyTo(User::query(), $from, $until)->orderByDesc('usage_hours')->get();
+    $rows = $usage->applyTo(User::query(), $from, $until)->orderByDesc('usage_hours')->orderBy('alias')->get();
 
     expect($rows->pluck('alias')->all())->toBe(['Anna', 'Ben'])
         ->and((float) $rows[0]->usage_hours)->toBe(3.0)

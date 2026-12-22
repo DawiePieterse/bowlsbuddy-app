@@ -3,6 +3,7 @@
  * panel so both halves look like one app: Filament's Inter font, its slate greys, the shared emerald
  * (App\Support\Theme::PRIMARY; ThemeTest keeps the two in step), the same topbar, sidebar and phone drawer.
  * Booking colours follow the plan: own bookings green, closed greens red, events purple.
+ * The pictures are the game's own: turf, bowls and a jack (img/turf.svg, img/bowls.svg and the .bowl mark).
  * Dark mode follows the panel's theme choice through the .dark class on <html>.
  */
 
@@ -57,6 +58,7 @@
 
     /* Green calendar and overview states */
     --free-bg: var(--primary-50);
+    --mown: rgb(4 120 87 / 0.05);
     --free-line: var(--primary-200);
     --free-ink: var(--primary-700);
     --booked-bg: var(--gray-200);
@@ -69,6 +71,16 @@
     --closed-line: var(--red-200);
     --closed-ink: var(--red-700);
     --notice-ink: var(--primary-900);
+
+    /* The green itself */
+    --turf: #3f9a5a;
+    --turf-alt: #35894e;
+    --turf-worn: #a9c9ae;
+    --turf-worn-alt: #9dc0a3;
+    --turf-event: #8b6fd6;
+    --ditch: #1d5a36;
+    --bowl: #14295a;
+    --jack: #fffbe8;
 
     color-scheme: light;
 }
@@ -99,6 +111,14 @@
     --closed-line: rgb(248 113 113 / 0.35);
     --closed-ink: #fca5a5;
     --notice-ink: var(--primary-200);
+
+    --turf: #2f7d47;
+    --turf-alt: #286d3d;
+    --turf-worn: #2b4536;
+    --turf-worn-alt: #263e30;
+    --turf-event: #6d4fc0;
+    --ditch: #11301e;
+    --bowl: #0b1a3d;
 
     color-scheme: dark;
 }
@@ -183,6 +203,31 @@ h1 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; letter-spacing
 h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; margin: 0 0 0.25rem; }
 h2 + .muted { margin-top: 0; }
 
+/* A heading on the green itself, bowls gathered round the jack beside it */
+.page-header.scene {
+    min-height: 9.5rem; padding: 1.5rem 13rem 1.5rem 1.75rem; border-radius: 1rem;
+    display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+    color: #fff; background: #186b3c;
+    background-image: url("../img/bowls.svg"), url("../img/turf.svg");
+    background-repeat: no-repeat; background-size: 10.5rem auto, cover; background-position: right 1.5rem center, center;
+}
+.scene p { color: rgb(255 255 255 / 0.92); }
+.scene .arrow { color: #fff; }
+.scene .button, .scene .button.whatsapp { background: #fff; color: var(--primary-800); }
+.scene .button:hover, .scene .button.whatsapp:hover { background: var(--primary-50); color: var(--primary-800); }
+
+/* A bowl: dark, with the ring and emblem on its side and the light on its shoulder */
+.bowl {
+    display: inline-block; flex: none; width: 1rem; height: 1rem; border-radius: 9999px;
+    background:
+        radial-gradient(circle at 66% 24%, rgb(255 255 255 / 0.75) 0 7%, transparent 20%),
+        radial-gradient(circle at 42% 54%, #f4c542 0 13%, transparent 17% 33%, rgb(255 255 255 / 0.45) 36% 41%, transparent 45%),
+        var(--bowl);
+    box-shadow: 0 1px 1px rgb(2 6 23 / 0.3);
+}
+
+.dark .bowl { --bowl: #3a5cab; }
+
 /* Cards, as the panel's sections */
 .card {
     background: var(--surface); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 1.5rem;
@@ -263,12 +308,26 @@ button.subtle.warn, .button.subtle.warn { color: var(--danger-ink); }
 .summary strong { color: var(--text); }
 .summary .arrow { width: 1.25rem; height: 1.25rem; margin: 0; color: var(--muted); }
 
-.success-mark {
-    display: inline-flex; align-items: center; justify-content: center;
-    width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: 9999px;
-    background: var(--primary-100); color: var(--accent);
+/* Booking confirmed: the bowl runs up the turf, curls in and rests against the jack */
+.card > .draw-shot {
+    position: relative; height: 7rem; margin: -1.5rem -1.5rem 1.5rem; overflow: hidden;
+    border-radius: 0.75rem 0.75rem 0 0;
+    background: url("../img/turf.svg") center / cover;
 }
-.dark .success-mark { background: rgb(52 211 153 / 0.15); }
+.draw-shot .jack { position: absolute; left: 62%; top: 42%; width: 1.25rem; height: 1.25rem; border-radius: 9999px; background: radial-gradient(circle at 62% 26%, #fff 0 25%, var(--jack) 45%, #cfc49a); box-shadow: 0 0.3rem 0.3rem -0.1rem rgb(2 30 14 / 0.5); }
+.draw-shot .roller { position: absolute; left: calc(62% - 2.7rem); top: calc(42% - 0.35rem); animation: draw-x 1.5s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+.draw-shot .bowl { display: block; width: 2.75rem; height: 2.75rem; box-shadow: 0 0.6rem 0.5rem -0.25rem rgb(2 30 14 / 0.5); animation: draw-y 1.5s cubic-bezier(0.5, 0, 0.6, 1) both; }
+@keyframes draw-x { from { transform: translateX(-24rem); } }
+@keyframes draw-y { from { transform: translateY(1.75rem) rotate(-540deg); } 60% { transform: translateY(1.5rem) rotate(-90deg); } }
+
+/* Where the rink lies on its green */
+.rink-plan { display: flex; height: 6.5rem; margin: 0 0 1.25rem; border: 0.375rem solid var(--ditch); border-radius: 0.5rem; background: var(--ditch); overflow: hidden; }
+.rink-plan .lane { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0.375rem 0 0.625rem; background: var(--turf-worn); }
+.rink-plan .lane:nth-child(even) { background: var(--turf-worn-alt); }
+.rink-plan b { min-width: 1.375rem; padding: 0 0.25rem; border-radius: 0.25rem; font-size: 0.75rem; line-height: 1.25rem; font-weight: 600; text-align: center; color: var(--text-soft); }
+.rink-plan .is-here, .rink-plan .is-here:nth-child(even) { background: var(--turf); }
+.rink-plan .is-here b { background: #fff; color: var(--primary-900); font-weight: 700; }
+.rink-plan .is-here::after { content: ""; width: 0.875rem; height: 0.875rem; border-radius: 9999px; background: var(--jack); box-shadow: 0 2px 3px rgb(2 30 14 / 0.5); }
 
 /* Greens overview: a row per playing day, a tile per green */
 .overview-day { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.5rem 1rem; align-items: center; padding: 0.875rem 0; border-bottom: 1px solid var(--line); }
@@ -279,8 +338,8 @@ button.subtle.warn, .button.subtle.warn { color: var(--danger-ink); }
 .overview-day .greens { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.625rem; }
 .overview-day .green-cell { min-width: 0; }
 .green-pill {
-    display: flex; flex-direction: column; gap: 0.125rem; height: 100%;
-    padding: 0.625rem 0.75rem; border-radius: 0.625rem;
+    display: flex; align-items: center; gap: 0.875rem; height: 100%;
+    padding: 0.625rem; border-radius: 0.625rem;
     font-size: 0.875rem; line-height: 1.25rem; font-weight: 400; color: var(--text); text-decoration: none;
     background: var(--surface); box-shadow: inset 0 0 0 1px var(--line);
     transition: box-shadow 0.15s, background-color 0.15s;
@@ -288,8 +347,7 @@ button.subtle.warn, .button.subtle.warn { color: var(--danger-ink); }
 a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--primary-400), 0 2px 6px rgb(2 6 23 / 0.06); }
 .green-pill .name { font-weight: 600; }
 .green-pill .slots { font-weight: 600; color: var(--free-ink); }
-.green-pill .meter { display: block; height: 0.3125rem; margin: 0.25rem 0 0.125rem; border-radius: 9999px; background: var(--subtle); overflow: hidden; }
-.green-pill .meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.green-pill .body { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .green-pill .direction { display: flex; align-items: center; gap: 0.25rem; color: var(--muted); font-size: 0.75rem; }
 .green-pill .direction .arrow { width: 1rem; height: 1rem; margin: 0; }
 .green-pill .events { display: block; color: var(--event-ink); font-size: 0.75rem; font-weight: 500; }
@@ -297,6 +355,22 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 .green-pill.closed .slots { color: var(--closed-ink); }
 .green-pill.event { background: var(--violet-50); box-shadow: inset 0 0 0 1px var(--event-line); }
 .dark .green-pill.event { background: rgb(139 92 246 / 0.1); }
+
+/* A green from above: a lane per rink, its slots along it; the lanes run in the direction of play */
+.mini-green { display: flex; flex: none; width: 5.25rem; height: 4.5rem; border: 0.1875rem solid var(--ditch); border-radius: 0.375rem; overflow: hidden; background: var(--ditch); }
+.mini-green .lane { flex: 1; display: flex; flex-direction: column; background: var(--turf); }
+.mini-green .lane:nth-child(even) { background: var(--turf-alt); }
+.mini-green i { flex: 1; min-width: 0; min-height: 0; }
+.mini-green.is-ew, .mini-green.is-ew .lane { flex-direction: row; }
+.mini-green.is-ew { flex-direction: column; }
+.mini-green .s-booked { background: radial-gradient(circle at center, var(--bowl) 0 0.25rem, transparent 0.29rem); }
+.mini-green .s-past, .mini-green .s-later, .key-past { background: var(--turf-worn); }
+.mini-green .lane:nth-child(even) .s-past, .mini-green .lane:nth-child(even) .s-later { background: var(--turf-worn-alt); }
+.mini-green .s-event { background: var(--turf-event); }
+.mini-green.is-closed { filter: grayscale(0.85); opacity: 0.55; }
+.key-turf { background: var(--turf); }
+.key-turf-event { background: var(--turf-event); }
+
 .green-pill.full { background: var(--subtle); box-shadow: none; }
 .green-pill.full .name, .green-pill.full .slots { color: var(--muted); }
 .green-pill.opens .slots { color: var(--muted); font-weight: 500; }
@@ -344,11 +418,16 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 /* Green calendar: a grid of rinks and times */
 .calendar-key { display: flex; flex-wrap: wrap; gap: 0.375rem 1rem; margin: 0 0 0.875rem; font-size: 0.8125rem; color: var(--muted); }
 .calendar-key span { display: inline-flex; align-items: center; gap: 0.375rem; }
-.calendar-key .key { display: inline-block; width: 0.875rem; height: 0.875rem; border-radius: 0.25rem; }
+.calendar-key .key { display: inline-flex; align-items: center; justify-content: center; width: 1.125rem; height: 1.125rem; border-radius: 0.25rem; }
+.calendar-key .bowl { width: 0.75rem; height: 0.75rem; }
 .calendar-scroll { overflow-x: auto; margin: 0 -0.25rem; }
 .calendar { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0.25rem; font-size: 0.8125rem; line-height: 1.15rem; }
 .calendar th { font-weight: 600; color: var(--muted); padding: 0.25rem; text-align: center; }
 .calendar thead th { font-size: 0.75rem; }
+/* Rink numbers on plates, as on the bank at the end of each rink */
+.calendar .plate { display: block; padding: 0.25rem 0; border-radius: 0.375rem; background: var(--ditch); color: #fff; font-weight: 700; }
+.calendar .bowls { display: none; }
+.calendar .slot-busy .icon { width: 1rem; height: 1rem; opacity: 0.75; }
 .calendar th.hour { width: 4.75rem; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-soft); position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .calendar th.hour .until { display: block; font-weight: 400; color: var(--muted); }
 .calendar td { padding: 0; height: 3rem; }
@@ -357,7 +436,7 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
     height: 100%; min-height: 2.75rem; padding: 0.25rem 0.375rem; border-radius: 0.5rem;
     text-align: center; overflow-wrap: anywhere;
 }
-.calendar a.slot-free, .key-free { background: var(--free-bg); box-shadow: inset 0 0 0 1px var(--free-line); color: var(--free-ink); font-weight: 600; }
+.calendar a.slot-free, .key-free { background: repeating-linear-gradient(180deg, transparent 0 0.75rem, var(--mown) 0.75rem 1.5rem), var(--free-bg); box-shadow: inset 0 0 0 1px var(--free-line); color: var(--free-ink); font-weight: 600; }
 .calendar a.slot-free:hover { background: var(--primary-100); box-shadow: inset 0 0 0 1px var(--primary-400); text-decoration: none; }
 .dark .calendar a.slot-free:hover { background: rgb(52 211 153 / 0.2); }
 .calendar .slot-busy, .key-booked { background: var(--booked-bg); color: var(--booked-ink); }
@@ -365,6 +444,8 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 .calendar .slot-own, .key-own { background: var(--own-bg); color: #fff; box-shadow: none; }
 .calendar .slot-event, .key-event { background: var(--event-bg); box-shadow: inset 0 0 0 1px var(--event-line); color: var(--event-ink); font-weight: 500; }
 .calendar .slot-closed { background: repeating-linear-gradient(45deg, var(--booked-bg) 0 4px, var(--subtle) 4px 8px); color: var(--muted); }
+.calendar .slot-open { background: var(--free-bg); color: var(--muted); box-shadow: none; }
+.calendar .slot-unavailable { background: var(--subtle); color: var(--muted); font-size: 0.75rem; }
 .calendar .slot-past { background: transparent; color: var(--gray-300); }
 .dark .calendar .slot-past { color: var(--gray-700); }
 
@@ -385,6 +466,16 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 .booking-row button { margin-top: 0; }
 .booking-row .cancelled { color: var(--muted); }
 .booking-row .cancelled .when { text-decoration: line-through; font-weight: 500; }
+.booking-row.is-next {
+    margin: -0.5rem -0.5rem 0.5rem; padding: 1.25rem 1rem; border: 0; border-radius: 0.625rem;
+    color: #fff; background: #186b3c url("../img/turf.svg") center / cover;
+}
+.booking-row.is-next .day { background: #fff; color: var(--primary-800); }
+.booking-row.is-next .muted { color: rgb(255 255 255 / 0.92); }
+.booking-row.is-next .next-label { font-size: 0.875rem; font-weight: 500; }
+.booking-row.is-next .when { font-size: 1.125rem; }
+.booking-row.is-next button { background: #fff; color: var(--red-700); box-shadow: none; }
+.booking-row.is-next + .booking-row { padding-top: 0.875rem; }
 .booking-row.is-cancelled .day { background: var(--subtle); color: var(--muted); }
 
 /* Texts written by the Secretary (Info, Help, rules) */
@@ -423,6 +514,14 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 @media (max-width: 640px) {
     h1 { font-size: 1.5rem; line-height: 2rem; }
     .page-header { margin-bottom: 1.25rem; }
+    .page-header.scene { min-height: 8rem; padding: 1.125rem 8rem 1.125rem 1.125rem; background-size: 6.75rem auto, cover; background-position: right 0.625rem center, center; }
+    /* The arrow says it beside the bowls; the words stay for screen readers */
+    .scene .direction-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .scene p { font-size: 0.9375rem; line-height: 1.375rem; }
+    .card > .draw-shot { margin: -1rem -1rem 1.25rem; }
+    .green-pill { flex-direction: column; align-items: stretch; gap: 0.5rem; padding: 0.5rem; }
+    .mini-green { width: auto; height: 3.75rem; }
+    .green-pill .body { padding: 0 0.25rem 0.125rem; }
     .card { padding: 1rem; margin-bottom: 1rem; }
     .topbar .brand img.logo { height: 2rem !important; width: 2rem !important; }
     .overview-day { grid-template-columns: 1fr; }
@@ -430,7 +529,7 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
     .overview-day .date .when { display: inline; }
     .overview-day .greens { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
 
-    /* The calendar shows colours only: green free, grey booked, solid green yours, purple event */
+    /* No room for names: the calendar shows a bowl per player, on green when they are yours; a flag for an event */
     .calendar-nav { grid-template-columns: 1fr 1fr; }
     .calendar-nav .tabs { grid-column: 1 / -1; grid-row: 1; display: flex; }
     .calendar-nav .tabs a { flex: 1; }
@@ -451,6 +550,7 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
         clip: rect(0 0 0 0); white-space: nowrap;
     }
     .calendar a.slot-free, .calendar .slot-busy { min-height: 2.25rem; padding: 0; }
+    .calendar .bowls { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.125rem; }
     .calendar .slot-own { box-shadow: inset 0 0 0 2px var(--primary-800); }
     .booking-row { gap: 0.75rem; }
     .affected-list li { flex-wrap: wrap; }
@@ -458,5 +558,5 @@ a.green-pill:hover { text-decoration: none; box-shadow: inset 0 0 0 1px var(--pr
 }
 
 @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+    * { transition: none !important; animation: none !important; }
 }

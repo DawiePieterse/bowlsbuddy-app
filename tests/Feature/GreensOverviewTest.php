@@ -52,6 +52,9 @@ it('counts bookings, events and closed greens', function () {
     expect($today['free'])->toBe(['A' => 17, 'B' => 12])
         ->and($today['events'])->toBe(['A' => [], 'B' => ['League']])
         ->and($tomorrow['free'])->toBe(['A' => 23, 'B' => 24])
+        // The little green on the page draws every slot, so its states must add up to the numbers.
+        ->and(array_count_values(array_merge(...$tomorrow['rinks']['A']))['free'])->toBe(23)
+        ->and($wednesday['rinks']['A'])->toBe(array_fill(0, 6, array_fill(0, 5, 'free')))
         ->and($tomorrow['slots'])->toBe(['A' => 30, 'B' => 30])
         ->and($tomorrow['events'])->toBe(['A' => ['Club day', 'Coaching'], 'B' => ['Club day']])
         ->and($tomorrow['closed'])->toBe(['A' => true, 'B' => false])

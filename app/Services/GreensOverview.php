@@ -51,9 +51,9 @@ class GreensOverview
 
     /**
      * Per green, "opens" is when members can start booking that day (the rinks' booking range), or null
-     * when they already can.
+     * when they already can. "rinks" has the state of every slot, rink by rink, for the little green the page draws.
      *
-     * @return list<array{date: CarbonImmutable, closed: array<string, bool>, free: array<string, int>, slots: array<string, int>, events: array<string, list<string>>, opens: array<string, CarbonImmutable|null>}>
+     * @return list<array{date: CarbonImmutable, closed: array<string, bool>, free: array<string, int>, slots: array<string, int>, rinks: array<string, list<list<string>>>, events: array<string, list<string>>, opens: array<string, CarbonImmutable|null>}>
      */
     public function days(): array
     {
@@ -84,20 +84,22 @@ class GreensOverview
             $dayEvents = $events->filter(fn (Event $event) => $event->datetime_start->lessThan($day->addDay())
                 && $event->datetime_end->greaterThan($day));
 
-            $entry = ['date' => $day, 'closed' => [], 'free' => [], 'slots' => [], 'events' => [], 'opens' => []];
+            $entry = ['date' => $day, 'closed' => [], 'free' => [], 'slots' => [], 'rinks' => [], 'events' => [], 'opens' => []];
 
             foreach ($greens as $green => $rinks) {
                 $entry['closed'][$green] = $this->greens->isClosed($green, $day);
                 $entry['free'][$green] = 0;
                 $entry['slots'][$green] = 0;
+                $entry['rinks'][$green] = [];
                 $entry['events'][$green] = $this->eventNames($dayEvents, $rinks);
                 $entry['opens'][$green] = $this->opens($rinks, $day, $now);
 
                 foreach ($rinks as $rink) {
-                    [$free, $total] = $this->countSlots($rink, $day, $booked[$day->toDateString()][$rink->sid] ?? [], $dayEvents, $now);
+                    $slots = $this->slotStates($rink, $day, $booked[$day->toDateString()][$rink->sid] ?? [], $dayEvents, $now);
 
-                    $entry['free'][$green] += $free;
-                    $entry['slots'][$green] += $total;
+                    $entry['free'][$green] += count(array_keys($slots, 'free', true));
+                    $entry['slots'][$green] += count($slots);
+                    $entry['rinks'][$green][] = $slots;
                 }
             }
 
@@ -155,7 +157,7 @@ class GreensOverview
      *
      * @param  Collection<int, Rink>  $rinks
      */
-    private function opens(Collection $rinks, CarbonImmutable $day, CarbonImmutable $now): ?CarbonImmutable
+    public function opens(Collection $rinks, CarbonImmutable $day, CarbonImmutable $now): ?CarbonImmutable
     {
         $opens = null;
 
@@ -179,24 +181,33 @@ class GreensOverview
     /**
      * @param  list<array{int, int, int}>  $booked
      * @param  Collection<int, Event>  $events
-     * @return array{int, int} free and total slots of the rink that day
+     * @return list<string> the rink's slots that day, in order: free, booked, event, past or later (not open for booking)
      */
-    private function countSlots(Rink $rink, CarbonImmutable $day, array $booked, Collection $events, CarbonImmutable $now): array
+    private function slotStates(Rink $rink, CarbonImmutable $day, array $booked, Collection $events, CarbonImmutable $now): array
     {
         $block = max(60, $rink->time_block);
         $closes = BookingRules::seconds($rink->time_end);
-        $free = 0;
-        $total = 0;
+        $states = [];
 
         for ($slotStart = BookingRules::seconds($rink->time_start); $slotStart < $closes; $slotStart += $block) {
             $slotEnd = $slotStart + $block;
-            $total++;
+
+            // Members see a read-only rink but can't book it, so its slots don't count as free.
+            if ($rink->status === 'readonly') {
+                $states[] = 'later';
+
+                continue;
+            }
 
             if ($day->addSeconds($slotStart)->lessThanOrEqualTo($now)) {
+                $states[] = 'past';
+
                 continue;
             }
 
             if ($rink->range_book && $day->addSeconds($slotStart)->greaterThan($now->addSeconds($rink->range_book))) {
+                $states[] = 'later';
+
                 continue;
             }
 
@@ -205,6 +216,8 @@ class GreensOverview
                 && $event->covers($rink));
 
             if ($taken) {
+                $states[] = 'event';
+
                 continue;
             }
 
@@ -216,11 +229,9 @@ class GreensOverview
                 }
             }
 
-            if ($players < $rink->capacity && ! ($players > 0 && ! $rink->capacity_heterogenic)) {
-                $free++;
-            }
+            $states[] = $players < $rink->capacity && ! ($players > 0 && ! $rink->capacity_heterogenic) ? 'free' : 'booked';
         }
 
-        return [$free, $total];
+        return $states;
     }
 }

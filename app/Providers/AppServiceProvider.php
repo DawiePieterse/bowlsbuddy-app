@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         // Five login attempts per minute per identifier (cellphone number or email) and IP.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by(
             Str::lower((string) $request->input('login')).'|'.$request->ip()
-        ));
+        )->response(fn () => redirect()->route('login')
+            ->withInput($request->only('login'))
+            ->withErrors(['login' => 'Too many tries. Please wait a minute, or ask the Club Secretary for a temporary password.'])));
     }
 }

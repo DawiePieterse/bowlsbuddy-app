@@ -6,6 +6,7 @@
     </div>
 
     <div class="card">
+        <x-rink-plan :rink="$rink" />
         <ul class="summary">
             <li>{{ svg('heroicon-o-calendar-days', 'icon') }}<strong>{{ $start->format('l j F Y') }}</strong></li>
             <li>{{ svg('heroicon-o-clock', 'icon') }}<span>{{ $start->format('H:i') }}&ndash;{{ $end->format('H:i') }} on Green {{ $rink->green() }}</span></li>

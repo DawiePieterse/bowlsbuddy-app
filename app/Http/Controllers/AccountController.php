@@ -17,8 +17,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * My account: email and password changes, the POPIA data download and account deletion (PLAN.md
- * section 6). Password resets go through the Secretary, so no email is ever sent.
+ * My account: cellphone and password changes, the POPIA data download and account deletion (PLAN.md
+ * section 6). Each form has its own error bag, so a wrong password only shows at the form it was typed in. Password resets go through the Secretary, so no email is ever sent.
  */
 class AccountController extends Controller
 {
@@ -29,7 +29,7 @@ class AccountController extends Controller
 
     public function updatePhone(Request $request): RedirectResponse
     {
-        $input = $request->validate([
+        $input = $request->validateWithBag('phone', [
             'phone' => ['required', 'string', 'max:32'],
             'current_password' => ['required', 'current_password'],
         ]);
@@ -39,13 +39,13 @@ class AccountController extends Controller
         if ($phone === null) {
             throw ValidationException::withMessages([
                 'phone' => 'Please give a South African cellphone number, like 082 123 4567.',
-            ]);
+            ])->errorBag('phone');
         }
 
         if (User::query()->where('phone', $phone)->where('uid', '!=', $request->user()->uid)->exists()) {
             throw ValidationException::withMessages([
                 'phone' => 'An account with this cellphone number already exists.',
-            ]);
+            ])->errorBag('phone');
         }
 
         $request->user()->update(['phone' => $phone]);
@@ -55,7 +55,7 @@ class AccountController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
-        $input = $request->validate([
+        $input = $request->validateWithBag('password', [
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'current_password' => ['required', 'current_password'],
         ]);
@@ -119,10 +119,16 @@ class AccountController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validate(['current_password' => ['required', 'current_password']]);
+        $request->validateWithBag('delete', ['current_password' => ['required', 'current_password']]);
 
         /** @var User $user */
         $user = $request->user();
+
+        if ($user->isOnlyAdmin()) {
+            throw ValidationException::withMessages([
+                'current_password' => 'You are the only admin. Make another member an admin first, so the club can still be managed.',
+            ])->errorBag('delete');
+        }
 
         Auth::logout();
 
